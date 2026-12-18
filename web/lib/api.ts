@@ -38,7 +38,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   } = await supabase.auth.getSession();
   if (!session) throw new ApiError(401, "Not signed in");
 
-  const res = await fetch(`${process.env.API_URL}/api${path}`, {
+  // On Vercel, API_URL is set by the service binding in vercel.json; locally it's in .env.local.
+  const base = (process.env.API_URL ?? "").replace(/\/+$/, "");
+  const res = await fetch(`${base}/api${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
