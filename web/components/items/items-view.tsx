@@ -1,7 +1,7 @@
 "use client";
 
 import { Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { addItem, deleteItem, editItem, toggleItem } from "@/app/(app)/actions";
 import type { TodoItem } from "@/lib/api";
 import { Card } from "@/components/ui/bits";
@@ -10,17 +10,27 @@ import { AddRow } from "@/components/lists/add-row";
 
 export type Filter = "all" | "open" | "done";
 
-type Change = { type: "toggle"; id: string; done: boolean } | { type: "remove"; id: string };
+type Change = { type: "toggle"; id: string; done: boolean };
+
+const UNDO_MS = 5000;
 
 /*
   The items of one list. Ticking is optimistic: the circle fills at once and
   the server catches up. No animation on ticking, because people do it all the time.
+
+  Deleting an item has an undo instead of a confirm box (Gmail and Todoist do the same):
+  the item hides at once and is only deleted on the server when the 5-second undo bar
+  goes away. If the page closes before then, the item simply stays, so nothing is lost
+  by accident. Lists still ask to confirm, as the brief requires.
 */
 export function ItemsView({ listId, items, filter }: { listId: string; items: TodoItem[]; filter: Filter }) {
-  const [shown, change] = useOptimistic(items, (current, c: Change) =>
-    c.type === "toggle"
-      ? current.map((i) => (i.id === c.id ? { ...i, done: c.done } : i))
-      : current.filter((i) => i.id !== c.id),
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [toast, setToast] = useState<TodoItem | null>(null);
+  const pending = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  const visible = useMemo(() => items.filter((i) => !hidden.has(i.id)), [items, hidden]);
+  const [shown, change] = useOptimistic(visible, (current, c: Change) =>
+    current.map((i) => (i.id === c.id ? { ...i, done: c.done } : i)),
   );
   const [, startTransition] = useTransition();
 
@@ -29,11 +39,45 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
       change({ type: "toggle", id, done });
       await toggleItem(id, done);
     });
-  const remove = (id: string) =>
-    startTransition(async () => {
-      change({ type: "remove", id });
-      await deleteItem(id);
+
+  // Sends the waiting delete to the server now.
+  const commit = useCallback(() => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    void deleteItem(p.id);
+  }, []);
+
+  const remove = (id: string) => {
+    commit(); // a second delete finishes the first one
+    const item = items.find((i) => i.id === id) ?? null;
+    setHidden((h) => new Set(h).add(id));
+    setToast(item);
+    pending.current = {
+      id,
+      timer: setTimeout(() => {
+        commit();
+        setToast(null);
+      }, UNDO_MS),
+    };
+  };
+
+  const undo = () => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    setHidden((h) => {
+      const next = new Set(h);
+      next.delete(p.id);
+      return next;
     });
+    setToast(null);
+  };
+
+  // Leaving the list page within the 5 seconds still deletes the item.
+  useEffect(() => commit, [commit]);
 
   const open = shown.filter((i) => !i.done);
   const done = shown.filter((i) => i.done);
@@ -66,6 +110,26 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
       {filter === "done" && done.length === 0 && (
         <p className="px-1 text-muted">Nothing done yet. Tick an item and it moves here.</p>
       )}
+
+      {toast && <UndoBar key={toast.id} text={toast.text} onUndo={undo} />}
+    </div>
+  );
+}
+
+function UndoBar({ text, onUndo }: { text: string; onUndo: () => void }) {
+  return (
+    <div
+      role="status"
+      className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-[min(420px,calc(100%-32px))] items-center gap-3 rounded-2xl bg-ink py-2 pr-2 pl-4 text-surface shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-3 starting:opacity-0 lg:left-[280px]"
+    >
+      <p className="min-w-0 flex-1 truncate text-label">Deleted &ldquo;{text}&rdquo;</p>
+      <button
+        type="button"
+        onClick={onUndo}
+        className="h-10 shrink-0 rounded-xl px-3 text-label font-semibold text-sky hover:bg-white/10"
+      >
+        Undo
+      </button>
     </div>
   );
 }
