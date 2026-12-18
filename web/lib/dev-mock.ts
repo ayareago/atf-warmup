@@ -22,18 +22,20 @@ function seed(): Store {
   const groceries = { id: id(), name: "Groceries", created_at: now() };
   const work = { id: id(), name: "Work", created_at: now() };
   const trip = { id: id(), name: "Weekend trip", created_at: now() };
-  const item = (list_id: string, text: string, done = false): TodoItem => ({
-    id: id(), list_id, text, done, created_at: now(),
+  let position = 0;
+  const day = (offset: number) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+  const item = (list_id: string, text: string, done = false, due_date: string | null = null): TodoItem => ({
+    id: id(), list_id, text, done, due_date, position: ++position, created_at: now(),
   });
   return {
     lists: [groceries, work, trip],
     items: [
-      item(groceries.id, "Rice"),
+      item(groceries.id, "Rice", false, day(-1)),
       item(groceries.id, "Tomatoes and peppers"),
-      item(groceries.id, "Plantain"),
+      item(groceries.id, "Plantain", false, day(0)),
       item(groceries.id, "Eggs", true),
       item(groceries.id, "Bread", true),
-      item(work.id, "Send the warm-up link to ATF"),
+      item(work.id, "Send the warm-up link to ATF", false, day(3)),
       item(work.id, "Book a mentor slot"),
       item(trip.id, "Pack chargers", true),
     ],
@@ -85,12 +87,32 @@ export function mockApi(path: string, init: RequestInit): { status: number; body
     const list = s.lists.find((l) => l.id === m![1]);
     if (!list) throw notFound("List");
     if (method === "GET") {
-      const items = s.items.filter((i) => i.list_id === list.id);
+      const items = s.items.filter((i) => i.list_id === list.id).sort((a, b) => a.position - b.position);
       return { status: 200, body: [...items.filter((i) => !i.done), ...items.filter((i) => i.done)] };
     }
-    const item: TodoItem = { id: id(), list_id: list.id, text: String(body.text).trim(), done: false, created_at: now() };
+    const last = Math.max(0, ...s.items.filter((i) => i.list_id === list.id).map((i) => i.position));
+    const item: TodoItem = {
+      id: id(), list_id: list.id, text: String(body.text).trim(), done: false,
+      due_date: body.due_date ?? null, position: last + 1, created_at: now(),
+    };
     s.items.push(item);
     return { status: 201, body: item };
+  }
+  if ((m = path.match(/^\/lists\/([^/]+)\/items\/order$/))) {
+    const list = s.lists.find((l) => l.id === m![1]);
+    if (!list) throw notFound("List");
+    (body.ids as string[]).forEach((itemId, i) => {
+      const item = s.items.find((x) => x.id === itemId && x.list_id === list.id);
+      if (item) item.position = i + 1;
+    });
+    return { status: 204 };
+  }
+  if ((m = path.match(/^\/lists\/([^/]+)\/items\/done$/))) {
+    const list = s.lists.find((l) => l.id === m![1]);
+    if (!list) throw notFound("List");
+    const before = s.items.length;
+    s.items = s.items.filter((i) => !(i.list_id === list.id && i.done));
+    return { status: 200, body: { deleted: before - s.items.length } };
   }
   if ((m = path.match(/^\/items\/([^/]+)$/))) {
     const item = s.items.find((i) => i.id === m![1]);
@@ -101,6 +123,7 @@ export function mockApi(path: string, init: RequestInit): { status: number; body
     }
     if (typeof body.text === "string") item.text = body.text.trim();
     if (typeof body.done === "boolean") item.done = body.done;
+    if ("due_date" in body) item.due_date = body.due_date;
     return { status: 200, body: item };
   }
   throw new MockError(404, "Not found");

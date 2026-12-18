@@ -57,11 +57,23 @@ function OrDivider() {
   );
 }
 
+// One wording for a dead reset link, wherever it shows up.
+function ExpiredLink() {
+  return (
+    <Banner>
+      That link has expired.{" "}
+      <Link href="/forgot-password" className="font-semibold underline underline-offset-2">
+        Get a new one
+      </Link>
+    </Banner>
+  );
+}
+
 export function GoogleError() {
   const params = useSearchParams();
   const error = params.get("error");
   if (error === "google") return <Banner>Google sign-in didn&apos;t work. Try again or use email.</Banner>;
-  if (error === "link") return <Banner>That link has expired. Ask for a new one.</Banner>;
+  if (error === "link") return <ExpiredLink />;
   return null;
 }
 
@@ -204,7 +216,7 @@ export function ResetForm() {
     <>
       <h1 className="text-title-page">Set a new password</h1>
       <form action={action} noValidate className="flex flex-col gap-6">
-        {state.error && <Banner>{state.error}</Banner>}
+        {state.error === "link-expired" ? <ExpiredLink /> : state.error && <Banner>{state.error}</Banner>}
         <div className="flex flex-col gap-4">
           <Field
             label="New password"

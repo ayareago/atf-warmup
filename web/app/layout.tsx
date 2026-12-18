@@ -7,8 +7,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const zalando = Zalando_Sans({ variable: "--font-zalando", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Lists", template: "%s | Lists" },
-  description: "A simple to-do list app with your own account.",
+  title: { default: "Team 64 to-do", template: "%s | Team 64 to-do" },
+  description: "To-do lists with your own account.",
 };
 
 export const viewport: Viewport = {

@@ -106,6 +106,27 @@ export async function deleteItem(id: string): Promise<void> {
   refreshAll();
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Sets or removes an item's due date ("YYYY-MM-DD" or null). */
+export async function setDueDate(id: string, due: string | null): Promise<void> {
+  if (due !== null && !DATE.test(due)) return;
+  await api(`/items/${id}`, { method: "PATCH", body: JSON.stringify({ due_date: due }) });
+  refreshAll();
+}
+
+/** Saves a new order after a drag: the ids of the list's open items, top to bottom. */
+export async function reorderItems(listId: string, ids: string[]): Promise<void> {
+  await api(`/lists/${listId}/items/order`, { method: "PUT", body: JSON.stringify({ ids }) });
+  refreshAll();
+}
+
+/** Deletes every done item in a list. */
+export async function clearCompleted(listId: string): Promise<void> {
+  await api(`/lists/${listId}/items/done`, { method: "DELETE" });
+  refreshAll();
+}
+
 export async function updateName(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const name = text(formData, "name");
   if (!name) return { error: "Enter your name." };

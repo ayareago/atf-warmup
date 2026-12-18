@@ -55,3 +55,30 @@ def test_rls_blocks_cross_user_rows_even_without_the_where_clause(client, alice)
         )
         conn.execute("set local role authenticated")
         assert conn.execute("select count(*) from public.lists").fetchone()[0] == 0
+
+
+def test_reorder_and_clear_completed_cannot_touch_another_users_items(client, alice, bob):
+    alice_list = client.post("/api/lists", json={"name": "Alice"}, headers=alice).json()["id"]
+    a1 = client.post(f"/api/lists/{alice_list}/items", json={"text": "1"}, headers=alice).json()
+    a2 = client.post(f"/api/lists/{alice_list}/items", json={"text": "2"}, headers=alice).json()
+    client.patch(f"/api/items/{a1['id']}", json={"done": True}, headers=alice)
+
+    # Bob can't use Alice's list id...
+    order = {"ids": [a2["id"], a1["id"]]}
+    assert (
+        client.put(f"/api/lists/{alice_list}/items/order", json=order, headers=bob).status_code
+        == 404
+    )
+    assert client.delete(f"/api/lists/{alice_list}/items/done", headers=bob).status_code == 404
+
+    # ...or slip Alice's item ids into a reorder of his own list.
+    bob_list = client.post("/api/lists", json={"name": "Bob"}, headers=bob).json()["id"]
+    assert (
+        client.put(f"/api/lists/{bob_list}/items/order", json=order, headers=bob).status_code == 204
+    )
+
+    items = client.get(f"/api/lists/{alice_list}/items", headers=alice).json()
+    assert [(i["text"], i["position"], i["done"]) for i in items] == [
+        ("2", 2, False),
+        ("1", 1, True),
+    ]

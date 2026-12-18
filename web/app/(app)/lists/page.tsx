@@ -5,6 +5,7 @@ import { ProfileMenu } from "@/components/app/profile-menu";
 import { AddRow } from "@/components/lists/add-row";
 import { ListMenu } from "@/components/lists/list-menu";
 import { EmptyLists } from "@/components/lists/empty-lists";
+import { Greeting } from "@/components/lists/greeting";
 import { getLists } from "@/lib/data";
 import { getCurrentUser } from "@/lib/session";
 import { createList } from "../actions";
@@ -20,7 +21,9 @@ export default function ListsPage() {
           <PhoneProfile />
         </Suspense>
       </div>
-      <h1 className="text-title-page">Your lists</h1>
+      <Suspense fallback={<div className="h-[34px]" />}>
+        <Hello />
+      </Suspense>
       <Suspense fallback={<ListsSkeleton />}>
         <Lists />
       </Suspense>
@@ -33,6 +36,11 @@ async function PhoneProfile() {
   return <ProfileMenu name={user.name} email={user.email} />;
 }
 
+async function Hello() {
+  const user = await getCurrentUser();
+  return <Greeting name={user.name} />;
+}
+
 async function Lists() {
   const lists = await getLists();
 
@@ -40,6 +48,7 @@ async function Lists() {
 
   return (
     <div className="flex flex-col gap-2.5">
+      <h2 className="px-1 text-label text-muted">Your lists</h2>
       <ul className="flex flex-col gap-2.5">
         {lists.map((list) => (
           <li key={list.id} className="flex items-center gap-2 rounded-[20px] bg-surface py-1.5 pr-3 pl-1 shadow-card">

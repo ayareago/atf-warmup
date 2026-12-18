@@ -88,6 +88,9 @@ export async function sendResetLink(_prev: FormState, formData: FormData): Promi
   return { sentTo: email };
 }
 
+// The reset link stopped working. The form shows its own message with a link to get a new one.
+const LINK_EXPIRED = "link-expired";
+
 export async function setNewPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
@@ -98,9 +101,9 @@ export async function setNewPassword(_prev: FormState, formData: FormData): Prom
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     if (error.code === "same_password") {
-      return { fieldErrors: { password: "Choose a password you haven't used here before." } };
+      return { fieldErrors: { password: "That's your current password." } };
     }
-    return { error: "That link has expired. Ask for a new one from the log in page." };
+    return { error: LINK_EXPIRED };
   }
   redirect("/lists");
 }

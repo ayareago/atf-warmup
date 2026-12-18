@@ -10,6 +10,9 @@ export type TodoItem = {
   list_id: string;
   text: string;
   done: boolean;
+  /** "YYYY-MM-DD", or null when the item has no due date. */
+  due_date: string | null;
+  position: number;
   created_at: string;
 };
 

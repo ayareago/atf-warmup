@@ -17,11 +17,20 @@ def update_item(item_id: UUID, body: ItemUpdate, db: Db, user_id: CurrentUserId)
     row = db.execute(
         """
         update items
-        set text = coalesce(%s, text), done = coalesce(%s, done)
+        set text = coalesce(%s, text),
+            done = coalesce(%s, done),
+            due_date = case when %s then %s else due_date end
         where id = %s and user_id = %s
-        returning id, list_id, text, done, created_at
+        returning id, list_id, text, done, due_date, position, created_at
         """,
-        (body.text, body.done, item_id, user_id),
+        (
+            body.text,
+            body.done,
+            "due_date" in body.model_fields_set,
+            body.due_date,
+            item_id,
+            user_id,
+        ),
     ).fetchone()
     if row is None:
         raise item_not_found()
