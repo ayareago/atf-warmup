@@ -1,0 +1,46 @@
+// Calls the FastAPI back end from the server, passing the user's Supabase access token.
+// FastAPI verifies the token itself (JWKS), so the browser never talks to the API directly.
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+
+export type TodoList = { id: string; name: string; created_at: string; open_count: number };
+export type TodoItem = {
+  id: string;
+  list_id: string;
+  text: string;
+  done: boolean;
+  created_at: string;
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const supabase = await createClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) throw new ApiError(401, "Not signed in");
+
+  const res = await fetch(`${process.env.API_URL}/api${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+      ...init.headers,
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, typeof body.detail === "string" ? body.detail : "Request failed");
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
