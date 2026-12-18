@@ -14,18 +14,23 @@ import { createList } from "./actions";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-page px-3 pt-4 pb-5 lg:flex">
-        <Suspense fallback={<div className="h-11" />}>
-          <SidebarUser />
-        </Suspense>
-        <Suspense fallback={<HomeLink />}>
-          <SidebarHome />
-        </Suspense>
-        <Suspense fallback={null}>
-          <SidebarLists />
-        </Suspense>
-        <div className="px-2">
-          <AddRow label="New list" name="name" maxLength={100} action={createList} />
+      {/* Only the lists scroll, so the account menu can open over them without being cut off. */}
+      <aside className="sticky top-0 z-20 hidden h-screen w-[280px] shrink-0 flex-col gap-1 border-r border-line bg-page pt-4 lg:flex">
+        <div className="relative z-10 px-3">
+          <Suspense fallback={<div className="h-11" />}>
+            <SidebarUser />
+          </Suspense>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-5">
+          <Suspense fallback={<HomeLink />}>
+            <SidebarHome />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SidebarLists />
+          </Suspense>
+          <div className="px-2">
+            <AddRow label="New list" name="name" maxLength={100} action={createList} />
+          </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1 bg-page-gradient bg-no-repeat">

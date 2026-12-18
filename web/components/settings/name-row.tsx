@@ -18,7 +18,7 @@ export function NameRow({ name }: { name: string }) {
 
   if (editing) {
     return (
-      <form action={action} noValidate className="flex flex-col gap-3 p-4">
+      <form action={action} noValidate className="flex flex-col gap-4 p-4">
         <Field label="Name" name="name" defaultValue={name} autoFocus maxLength={80} error={state.error} />
         <div className="flex gap-3">
           <Button variant="secondary" className="h-12 flex-1" onClick={() => setEditing(false)}>

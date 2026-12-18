@@ -26,7 +26,7 @@ export function ChangePasswordForm() {
   return (
     <form action={action} noValidate className="flex flex-col gap-6">
       {state.error && <Banner>{state.error}</Banner>}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <Field
           label="New password"
           name="password"

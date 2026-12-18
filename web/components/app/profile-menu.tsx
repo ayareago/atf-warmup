@@ -56,7 +56,7 @@ export function ProfileMenu({ name, email }: { name: string; email: string }) {
           />
           <div
             role="menu"
-            className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-surface px-2 pt-2.5 pb-8 shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-6 starting:opacity-0 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1 lg:w-[280px] lg:origin-top-left lg:rounded-[20px] lg:border lg:border-line lg:p-2 lg:starting:translate-y-0 lg:starting:scale-[0.97]"
+            className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-surface px-2 pt-2.5 pb-8 shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-6 starting:opacity-0 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1 lg:w-[256px] lg:origin-top-left lg:rounded-[20px] lg:border lg:border-line lg:p-2 lg:starting:translate-y-0 lg:starting:scale-[0.97]"
           >
             <span className="mx-auto mb-2 block h-1 w-9 rounded-full bg-line lg:hidden" aria-hidden="true" />
             <div className="flex items-center gap-3 px-3 pt-2.5 pb-3">

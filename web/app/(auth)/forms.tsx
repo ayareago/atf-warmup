@@ -72,7 +72,7 @@ export function SignUpForm() {
       <OrDivider />
       <form action={action} noValidate className="flex flex-col gap-6">
         {state.error && <Banner>{state.error}</Banner>}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <Field label="Name" name="name" autoComplete="name" defaultValue={state.values?.name} error={fe.name} />
           <Field
             label="Email"
@@ -110,7 +110,7 @@ export function LogInForm() {
       <OrDivider />
       <form action={action} noValidate className="flex flex-col gap-6">
         {state.error && <Banner>{state.error}</Banner>}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <Field
             label="Email"
             name="email"
@@ -194,7 +194,7 @@ export function ResetForm() {
       <h1 className="text-title-page">Set a new password</h1>
       <form action={action} noValidate className="flex flex-col gap-6">
         {state.error && <Banner>{state.error}</Banner>}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <Field
             label="New password"
             name="password"
