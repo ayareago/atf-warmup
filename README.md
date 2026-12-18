@@ -4,6 +4,7 @@ Team 64's warm-up exercise for the ATF AI Challenge 2026 (Stage 4 of 6). We buil
 
 ## Start here
 
+- **Live app:** https://atf-warmup.vercel.app (API health check: https://atf-warmup.vercel.app/api/health).
 - **Deadline:** Tuesday 22 December 2026, 21:05 UTC (10:05pm Lagos).
 - **What we're building and why:** `PRD.md`.
 - **How we're building it:** `TECH_PRD.md`.
