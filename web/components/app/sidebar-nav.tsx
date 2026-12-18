@@ -1,6 +1,6 @@
 "use client";
 
-import { LeftToRightListBulletIcon } from "@hugeicons/core-free-icons";
+import { LeftToRightListBulletIcon, TaskDaily01Icon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { TodoList } from "@/lib/api";
@@ -33,5 +33,26 @@ export function SidebarNav({ lists }: { lists: TodoList[] }) {
         );
       })}
     </ul>
+  );
+}
+
+// "Your lists" heading doubles as the link back to the overview page (Todoist's "My Projects").
+export function SidebarHome() {
+  return <HomeLink active={usePathname() === "/lists"} />;
+}
+
+// Server-safe version shown while the current path streams in (Cache Components needs Suspense here).
+export function HomeLink({ active = false }: { active?: boolean }) {
+  return (
+    <Link
+      href="/lists"
+      aria-current={active ? "page" : undefined}
+      className={`mt-4 mb-1 flex h-[38px] items-center gap-2.5 rounded-[10px] px-2.5 text-label ${
+        active ? "bg-accent-soft text-accent" : "text-muted hover:bg-tint hover:text-ink"
+      }`}
+    >
+      <Icon icon={TaskDaily01Icon} size={18} />
+      Your lists
+    </Link>
   );
 }

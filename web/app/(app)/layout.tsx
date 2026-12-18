@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ProfileMenu } from "@/components/app/profile-menu";
-import { SidebarNav } from "@/components/app/sidebar-nav";
+import { HomeLink, SidebarHome, SidebarNav } from "@/components/app/sidebar-nav";
 import { AddRow } from "@/components/lists/add-row";
 import { getLists } from "@/lib/data";
 import { getCurrentUser } from "@/lib/session";
@@ -18,7 +18,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<div className="h-11" />}>
           <SidebarUser />
         </Suspense>
-        <p className="px-2.5 pt-5 pb-1.5 text-label text-muted">Your lists</p>
+        <Suspense fallback={<HomeLink />}>
+          <SidebarHome />
+        </Suspense>
         <Suspense fallback={null}>
           <SidebarLists />
         </Suspense>
