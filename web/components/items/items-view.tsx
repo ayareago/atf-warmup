@@ -117,19 +117,23 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
 }
 
 function UndoBar({ text, onUndo }: { text: string; onUndo: () => void }) {
+  // Floating pill that hugs its content, centred over the list (sidebar excluded on desktop).
   return (
-    <div
-      role="status"
-      className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-[min(420px,calc(100%-32px))] items-center gap-3 rounded-2xl bg-ink py-2 pr-2 pl-4 text-surface shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-3 starting:opacity-0 lg:left-[280px]"
-    >
-      <p className="min-w-0 flex-1 truncate text-label">Deleted &ldquo;{text}&rdquo;</p>
-      <button
-        type="button"
-        onClick={onUndo}
-        className="h-10 shrink-0 rounded-xl px-3 text-label font-semibold text-sky hover:bg-white/10"
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 lg:left-[280px]">
+      <div
+        role="status"
+        className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-surface shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-3 starting:opacity-0"
       >
-        Undo
-      </button>
+        <Icon icon={Delete02Icon} size={18} className="shrink-0 opacity-70" />
+        <p className="min-w-0 truncate text-label">Deleted &ldquo;{text}&rdquo;</p>
+        <button
+          type="button"
+          onClick={onUndo}
+          className="ml-1 h-10 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--surface)_14%,transparent)] px-4 text-label font-semibold transition-[transform,background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--surface)_22%,transparent)] active:scale-[0.97]"
+        >
+          Undo
+        </button>
+      </div>
     </div>
   );
 }
