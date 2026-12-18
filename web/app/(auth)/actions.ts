@@ -66,6 +66,7 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
 }
 
 export async function continueWithGoogle() {
+  if (process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN !== "on") redirect("/login");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

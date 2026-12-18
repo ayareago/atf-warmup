@@ -28,6 +28,9 @@ function SwitchLine({ text, href, link }: { text: string; href: string; link: st
   );
 }
 
+// Shown only once Google is switched on in Supabase (needs a Google Cloud client ID first).
+const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "on";
+
 function GoogleButton() {
   return (
     <form action={continueWithGoogle}>
@@ -68,8 +71,12 @@ export function SignUpForm() {
   return (
     <>
       <h1 className="text-title-page">Create your account</h1>
-      <GoogleButton />
-      <OrDivider />
+      {GOOGLE_ON && (
+        <>
+          <GoogleButton />
+          <OrDivider />
+        </>
+      )}
       <form action={action} noValidate className="flex flex-col gap-6">
         {state.error && <Banner>{state.error}</Banner>}
         <div className="flex flex-col gap-4">
@@ -106,8 +113,12 @@ export function LogInForm() {
   return (
     <>
       <h1 className="text-title-page">Welcome back</h1>
-      <GoogleButton />
-      <OrDivider />
+      {GOOGLE_ON && (
+        <>
+          <GoogleButton />
+          <OrDivider />
+        </>
+      )}
       <form action={action} noValidate className="flex flex-col gap-6">
         {state.error && <Banner>{state.error}</Banner>}
         <div className="flex flex-col gap-4">
