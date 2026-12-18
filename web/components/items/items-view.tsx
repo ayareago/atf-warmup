@@ -168,6 +168,15 @@ function ItemRow({
       >
         {item.text}
       </button>
+      {/* Always shown, in quiet grey, so a first-time user can find delete without instructions. */}
+      <button
+        type="button"
+        onClick={() => onRemove(item.id)}
+        aria-label={`Delete ${item.text}`}
+        className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-tint hover:text-danger"
+      >
+        <Icon icon={Delete02Icon} size={18} />
+      </button>
     </li>
   );
 }
