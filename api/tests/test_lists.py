@@ -35,3 +35,11 @@ def test_deleting_a_list_deletes_its_items(client, alice):
 
 def test_bad_id_is_422(client, alice):
     assert client.get("/api/lists/not-a-uuid/items", headers=alice).status_code == 422
+
+
+def test_read_one_list_with_open_count(client, alice):
+    list_id = client.post("/api/lists", json={"name": "Groceries"}, headers=alice).json()["id"]
+    client.post(f"/api/lists/{list_id}/items", json={"text": "Rice"}, headers=alice)
+    r = client.get(f"/api/lists/{list_id}", headers=alice)
+    assert r.status_code == 200
+    assert r.json()["name"] == "Groceries" and r.json()["open_count"] == 1

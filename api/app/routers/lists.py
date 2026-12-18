@@ -29,6 +29,24 @@ def read_lists(db: Db, user_id: CurrentUserId):
     ).fetchall()
 
 
+@router.get("/{list_id}", response_model=ListOut)
+def read_list(list_id: UUID, db: Db, user_id: CurrentUserId):
+    row = db.execute(
+        """
+        select l.id, l.name, l.created_at,
+               count(i.id) filter (where not i.done)::int as open_count
+        from lists l
+        left join items i on i.list_id = l.id
+        where l.id = %s and l.user_id = %s
+        group by l.id
+        """,
+        (list_id, user_id),
+    ).fetchone()
+    if row is None:
+        raise list_not_found()
+    return row
+
+
 @router.post("", response_model=ListOut, status_code=status.HTTP_201_CREATED)
 def create_list(body: ListCreate, db: Db, user_id: CurrentUserId):
     return db.execute(

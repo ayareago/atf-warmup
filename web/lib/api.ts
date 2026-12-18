@@ -1,6 +1,7 @@
 // Calls the FastAPI back end from the server, passing the user's Supabase access token.
 // FastAPI verifies the token itself (JWKS), so the browser never talks to the API directly.
 import "server-only";
+import { DEV_MOCK, MockError, mockApi } from "@/lib/dev-mock";
 import { createClient } from "@/lib/supabase/server";
 
 export type TodoList = { id: string; name: string; created_at: string; open_count: number };
@@ -22,6 +23,15 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (DEV_MOCK) {
+    try {
+      return mockApi(path, init).body as T;
+    } catch (e) {
+      if (e instanceof MockError) throw new ApiError(e.status, e.message);
+      throw e;
+    }
+  }
+
   const supabase = await createClient();
   const {
     data: { session },

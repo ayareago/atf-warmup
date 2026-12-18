@@ -9,6 +9,7 @@ def test_users_only_see_their_own_lists(client, alice, bob):
 def test_other_users_list_is_404_for_every_action(client, alice, bob):
     list_id = client.post("/api/lists", json={"name": "Private"}, headers=alice).json()["id"]
 
+    assert client.get(f"/api/lists/{list_id}", headers=bob).status_code == 404
     assert client.get(f"/api/lists/{list_id}/items", headers=bob).status_code == 404
     assert (
         client.patch(f"/api/lists/{list_id}", json={"name": "Hacked"}, headers=bob).status_code

@@ -1,26 +1,186 @@
 @import "tailwindcss";
 
+/*
+  Design tokens. Names and values match the Figma "Color" variables
+  (file "ATF AI Challenge 2026", page "Warm-up"). Light first, then dark.
+  Dark applies when the user picks Dark, or picks System and the device is dark.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #18202b;
+  --muted: #5d6779;
+  --line: #e4e9f0;
+  --surface: #ffffff;
+  --page: #f6f9fd;
+  --sky: #d8eaff;
+  --accent: #1f5fd9;
+  --accent-deep: #1a4fb8;
+  --accent-soft: #e6f0ff;
+  --danger: #c2322a;
+  --done-text: #7a8696;
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-line: rgb(24 32 43 / 0.08);
+  --tint: rgb(24 32 43 / 0.06);
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --primary-start: #f5682a;
+  --primary-end: #de4f18;
+  --on-primary: #ffffff;
+  --page-gradient: linear-gradient(180deg, #d9ebff 0%, #f7fafe 42%, #fbfaf9 80%);
+  --card-shadow: 0 4px 16px rgb(23 43 84 / 0.06);
+  --menu-shadow: 0 12px 32px rgb(15 26 51 / 0.12);
+  --overlay: rgb(18 22 33 / 0.38);
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root[data-theme="dark"] {
+  --ink: #eef2f7;
+  --muted: #98a2b3;
+  --line: #2a3342;
+  --surface: #1b212b;
+  --page: #12161d;
+  --sky: #1b2a45;
+  --accent: #6e97ff;
+  --accent-deep: #4f7bf0;
+  --accent-soft: #1f2c48;
+  --danger: #f26b61;
+  --done-text: #667085;
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --tint: rgb(255 255 255 / 0.07);
+  --on-accent: #0b1220;
+  --on-danger: #12161d;
+  --page-gradient: linear-gradient(180deg, #1b2a45 0%, #12161d 45%);
+  --card-shadow: none;
+  --menu-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --overlay: rgb(0 0 0 / 0.55);
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --ink: #eef2f7;
+    --muted: #98a2b3;
+    --line: #2a3342;
+    --surface: #1b212b;
+    --page: #12161d;
+    --sky: #1b2a45;
+    --accent: #6e97ff;
+    --accent-deep: #4f7bf0;
+    --accent-soft: #1f2c48;
+    --danger: #f26b61;
+    --done-text: #667085;
+    --glass: rgb(255 255 255 / 0.06);
+    --glass-line: rgb(255 255 255 / 0.1);
+    --tint: rgb(255 255 255 / 0.07);
+    --on-accent: #0b1220;
+    --on-danger: #12161d;
+    --page-gradient: linear-gradient(180deg, #1b2a45 0%, #12161d 45%);
+    --card-shadow: none;
+    --menu-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+    --overlay: rgb(0 0 0 / 0.55);
+    color-scheme: dark;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-page: var(--page);
+  --color-sky: var(--sky);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-done: var(--done-text);
+  --color-glass: var(--glass);
+  --color-glass-line: var(--glass-line);
+  --color-tint: var(--tint);
+  --color-on-accent: var(--on-accent);
+  --color-on-danger: var(--on-danger);
+  --color-on-primary: var(--on-primary);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-zalando);
+  --shadow-card: var(--card-shadow);
+  --shadow-menu: var(--menu-shadow);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Text styles, same names as the Figma text styles. */
+@utility text-title-page {
+  font-family: var(--font-zalando);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+@utility text-title-section {
+  font-family: var(--font-zalando);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+}
+@utility text-body {
+  font-size: 16px;
+  line-height: 24px;
+}
+@utility text-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+@utility text-caption {
+  font-size: 13px;
+  line-height: 18px;
+}
+@utility text-button {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+/* White on the orange only passes at 19px bold (WCAG large text). Keep it this size. */
+@utility text-button-primary {
+  font-size: 19px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+@utility bg-primary-gradient {
+  background-image: linear-gradient(90deg, var(--primary-start), var(--primary-end));
+}
+/* Ayodeji's glow: Figma effect style "Glow/Primary". */
+@utility shadow-glow {
+  box-shadow: inset 0 -2px 11.2px rgb(255 215 197 / 0.75);
+}
+@utility bg-page-gradient {
+  background-image: var(--page-gradient);
+}
+
+/* In the base layer, so Tailwind utilities (like focus-visible:outline-none) can override it. */
+@layer base {
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+  }
+
+  /* Visible keyboard focus everywhere, never on mouse click. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: var(--overlay);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

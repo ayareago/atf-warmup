@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { signUp } from "../actions";
-import { AuthForm } from "../auth-form";
+import { SignUpForm } from "../forms";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Create your account" };
 
-export default function SignupPage() {
-  return (
-    <main>
-      <AuthForm mode="signup" action={signUp} />
-    </main>
-  );
+export default function SignUpPage() {
+  return <SignUpForm />;
 }

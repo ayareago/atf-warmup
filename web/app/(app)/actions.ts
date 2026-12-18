@@ -1,0 +1,132 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { api, ApiError, type TodoList } from "@/lib/api";
+import { createClient } from "@/lib/supabase/server";
+
+export type ActionState = { error?: string; ok?: boolean };
+
+// Lists and items aren't cached, so this just re-renders the open page and the sidebar.
+const refreshAll = () => revalidatePath("/", "layout");
+
+const text = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
+
+function checkName(name: string) {
+  if (!name) return "Give the list a name.";
+  if (name.length > 100) return "Keep it under 100 characters.";
+}
+
+function checkItem(value: string) {
+  if (!value) return "Type something first.";
+  if (value.length > 500) return "Keep it under 500 characters.";
+}
+
+export async function createList(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const name = text(formData, "name");
+  const error = checkName(name);
+  if (error) return { error };
+
+  let list: TodoList;
+  try {
+    list = await api<TodoList>("/lists", { method: "POST", body: JSON.stringify({ name }) });
+  } catch {
+    return { error: "Couldn't create the list. Try again." };
+  }
+  refreshAll();
+  redirect(`/lists/${list.id}`);
+}
+
+export async function renameList(
+  id: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const name = text(formData, "name");
+  const error = checkName(name);
+  if (error) return { error };
+  try {
+    await api(`/lists/${id}`, { method: "PATCH", body: JSON.stringify({ name }) });
+  } catch {
+    return { error: "Couldn't rename the list. Try again." };
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+export async function deleteList(id: string): Promise<ActionState> {
+  try {
+    await api(`/lists/${id}`, { method: "DELETE" });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) {
+      return { error: "Couldn't delete the list. Try again." };
+    }
+  }
+  refreshAll();
+  redirect("/lists");
+}
+
+export async function addItem(
+  listId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const value = text(formData, "text");
+  const error = checkItem(value);
+  if (error) return { error };
+  try {
+    await api(`/lists/${listId}/items`, { method: "POST", body: JSON.stringify({ text: value }) });
+  } catch {
+    return { error: "Couldn't add that. Try again." };
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+export async function toggleItem(id: string, done: boolean): Promise<void> {
+  await api(`/items/${id}`, { method: "PATCH", body: JSON.stringify({ done }) });
+  refreshAll();
+}
+
+export async function editItem(id: string, value: string): Promise<ActionState> {
+  const trimmed = value.trim();
+  const error = checkItem(trimmed);
+  if (error) return { error };
+  try {
+    await api(`/items/${id}`, { method: "PATCH", body: JSON.stringify({ text: trimmed }) });
+  } catch {
+    return { error: "Couldn't save that. Try again." };
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+export async function deleteItem(id: string): Promise<void> {
+  await api(`/items/${id}`, { method: "DELETE" });
+  refreshAll();
+}
+
+export async function updateName(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const name = text(formData, "name");
+  if (!name) return { error: "Enter your name." };
+  if (name.length > 80) return { error: "Keep it under 80 characters." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ data: { full_name: name } });
+  if (error) return { error: "Couldn't save your name. Try again." };
+  refreshAll();
+  return { ok: true };
+}
+
+export async function changePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== confirm) return { error: "Passwords don't match." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { error: "That's your current password." };
+    return { error: "Couldn't change your password. Log out, log back in and try again." };
+  }
+  return { ok: true };
+}
