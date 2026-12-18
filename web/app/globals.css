@@ -29,6 +29,9 @@
   --card-shadow: 0 4px 16px rgb(23 43 84 / 0.06);
   --menu-shadow: 0 12px 32px rgb(15 26 51 / 0.12);
   --overlay: rgb(18 22 33 / 0.38);
+  /* Toast: always a dark pill. Light mode uses ink; dark mode a step above the cards. */
+  --toast: #18202b;
+  --toast-line: transparent;
   color-scheme: light;
 }
 
@@ -53,6 +56,8 @@
   --card-shadow: none;
   --menu-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   --overlay: rgb(0 0 0 / 0.55);
+  --toast: #2c3443;
+  --toast-line: rgb(255 255 255 / 0.10);
   color-scheme: dark;
 }
 
@@ -78,6 +83,8 @@
     --card-shadow: none;
     --menu-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
     --overlay: rgb(0 0 0 / 0.55);
+    --toast: #2c3443;
+    --toast-line: rgb(255 255 255 / 0.10);
     color-scheme: dark;
   }
 }
@@ -100,6 +107,8 @@
   --color-on-accent: var(--on-accent);
   --color-on-danger: var(--on-danger);
   --color-on-primary: var(--on-primary);
+  --color-toast: var(--toast);
+  --color-toast-line: var(--toast-line);
   --font-sans: var(--font-inter);
   --font-display: var(--font-zalando);
   --shadow-card: var(--card-shadow);

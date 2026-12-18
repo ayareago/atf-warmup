@@ -122,14 +122,14 @@ function UndoBar({ text, onUndo }: { text: string; onUndo: () => void }) {
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 lg:left-[280px]">
       <div
         role="status"
-        className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-surface shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-3 starting:opacity-0"
+        className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full border border-toast-line bg-toast py-1.5 pr-1.5 pl-4 text-white shadow-menu transition-[opacity,transform] duration-200 ease-out starting:translate-y-3 starting:opacity-0"
       >
         <Icon icon={Delete02Icon} size={18} className="shrink-0 opacity-70" />
         <p className="min-w-0 truncate text-label">Deleted &ldquo;{text}&rdquo;</p>
         <button
           type="button"
           onClick={onUndo}
-          className="ml-1 h-10 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--surface)_14%,transparent)] px-4 text-label font-semibold transition-[transform,background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--surface)_22%,transparent)] active:scale-[0.97]"
+          className="ml-1 h-10 shrink-0 rounded-full bg-white/12 px-4 text-label font-semibold transition-[transform,background-color] duration-150 ease-out hover:bg-white/20 active:scale-[0.97]"
         >
           Undo
         </button>
