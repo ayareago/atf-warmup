@@ -9,5 +9,7 @@ Team 64's warm-up exercise for the ATF AI Challenge 2026 (Stage 4 of 6). We buil
 - **How we're building it:** `TECH_PRD.md`.
 - **What judges will check, and what we must never do:** `GUARDRAILS.md`.
 - **Why we chose each tool:** `DECISIONS.md`, with evidence in `research/`.
+- **Rules for anyone writing code here (people or AI agents):** `AGENTS.md`.
+- **Run it locally:** API tests: `cd api`, make a venv, `pip install -e ".[dev]"`, set `TEST_DATABASE_URL` to an empty Postgres, run `pytest`. Front end: `cd web`, `npm install`, copy `.env.example` to `.env.local` and fill it, `npm run dev`.
 - **Where things stand:** `BUILD_LOG.md` (newest first).
 
