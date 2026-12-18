@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { ActionState } from "@/app/(app)/actions";
 import { AddIcon } from "@/components/ui/bits";
 
@@ -15,20 +15,28 @@ type Props = {
 /*
   "+ Add item" / "+ New list". Tap it and it turns into a text box.
   After adding, the box stays open and empty so you can type the next one (Todoist behaviour).
-  Escape or leaving it empty closes it.
+  The box empties the moment you press Enter, not when the server answers; if saving fails,
+  the text comes back with the error. Escape or leaving it empty closes it.
 */
 export function AddRow({ label, name, maxLength, action, startOpen = false }: Props) {
   const [open, setOpen] = useState(startOpen);
   const [state, formAction, pending] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const lastValue = useRef("");
 
   useEffect(() => {
-    if (state.ok) {
-      formRef.current?.reset();
-      inputRef.current?.focus();
-    }
+    if (state.error && inputRef.current && !inputRef.current.value) inputRef.current.value = lastValue.current;
   }, [state]);
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    lastValue.current = String(formData.get(name) ?? "");
+    formRef.current?.reset();
+    inputRef.current?.focus();
+    startTransition(() => formAction(formData));
+  };
 
   if (!open) {
     return (
@@ -44,7 +52,7 @@ export function AddRow({ label, name, maxLength, action, startOpen = false }: Pr
   }
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-1.5 py-2">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-1.5 py-2">
       <div className="flex items-center gap-3">
         <AddIcon />
         <input
@@ -63,9 +71,8 @@ export function AddRow({ label, name, maxLength, action, startOpen = false }: Pr
         />
         <button
           type="submit"
-          disabled={pending}
           onMouseDown={(e) => e.preventDefault()}
-          className="h-11 rounded-full px-3 text-label text-accent disabled:opacity-60"
+          className="h-11 rounded-full px-3 text-label text-accent"
         >
           Add
         </button>

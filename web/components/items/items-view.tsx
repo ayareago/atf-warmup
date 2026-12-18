@@ -2,7 +2,7 @@
 
 import { Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { addItem, deleteItem, editItem, toggleItem } from "@/app/(app)/actions";
+import { addItem, deleteItem, editItem, toggleItem, type ActionState } from "@/app/(app)/actions";
 import type { TodoItem } from "@/lib/api";
 import { Card } from "@/components/ui/bits";
 import { Icon } from "@/components/ui/icon";
@@ -10,7 +10,10 @@ import { AddRow } from "@/components/lists/add-row";
 
 export type Filter = "all" | "open" | "done";
 
-type Change = { type: "toggle"; id: string; done: boolean };
+type Change = { type: "toggle"; id: string; done: boolean } | { type: "add"; item: TodoItem };
+
+// Items shown before the server has saved them; they can't be ticked or deleted yet.
+const isDraft = (id: string) => id.startsWith("draft-");
 
 const UNDO_MS = 5000;
 
@@ -30,11 +33,12 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
 
   const visible = useMemo(() => items.filter((i) => !hidden.has(i.id)), [items, hidden]);
   const [shown, change] = useOptimistic(visible, (current, c: Change) =>
-    current.map((i) => (i.id === c.id ? { ...i, done: c.done } : i)),
+    c.type === "add" ? [...current, c.item] : current.map((i) => (i.id === c.id ? { ...i, done: c.done } : i)),
   );
   const [, startTransition] = useTransition();
 
   const toggle = (id: string, done: boolean) =>
+    !isDraft(id) &&
     startTransition(async () => {
       change({ type: "toggle", id, done });
       await toggleItem(id, done);
@@ -50,6 +54,7 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
   }, []);
 
   const remove = (id: string) => {
+    if (isDraft(id)) return;
     commit(); // a second delete finishes the first one
     const item = items.find((i) => i.id === id) ?? null;
     setHidden((h) => new Set(h).add(id));
@@ -81,7 +86,20 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
 
   const open = shown.filter((i) => !i.done);
   const done = shown.filter((i) => i.done);
-  const add = useMemo(() => addItem.bind(null, listId), [listId]);
+  // Adding is optimistic too: the item shows at once and the server catches up.
+  const add = useCallback(
+    async (prev: ActionState, formData: FormData) => {
+      const text = String(formData.get("text") ?? "").trim();
+      if (text) {
+        change({
+          type: "add",
+          item: { id: `draft-${crypto.randomUUID()}`, list_id: listId, text, done: false, created_at: "" },
+        });
+      }
+      return addItem(listId, prev, formData);
+    },
+    [listId, change],
+  );
 
   return (
     <div className="flex flex-col gap-4">
