@@ -37,7 +37,7 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "That email and password don't match." };
+  if (error) return { error: "Email or password is incorrect." };
   redirect("/lists");
 }
 
