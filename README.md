@@ -26,7 +26,7 @@ Your lists live on the server, so you see the same ones on any device. Nobody el
 | Front end | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | API | FastAPI (Python 3.12) with psycopg 3 |
 | Database and login | Supabase: Postgres with row-level security, and Supabase Auth (passwords are hashed by Supabase, never stored by us) |
-| Hosting | Vercel, one project running the front end and the API side by side (Vercel Services), functions in Dublin next to the database |
+| Hosting | Vercel, one project running the front end and the API side by side (Vercel Services), functions in Dublin next to the database. A daily Vercel schedule calls `/api/health`, which queries the database, so the free Supabase project never pauses for inactivity |
 | Tests | pytest on a real Postgres, including cross-user checks; GitHub Actions runs lint, tests and a build on every push |
 
 The browser never talks to the database. Pages call the API from the server with the user's login token; the API verifies the token with Supabase's public keys and runs each query as that user.
@@ -58,6 +58,5 @@ You need Node.js 20 or newer, Python 3.12 or newer, and a Supabase project (the 
 
 ## Known issues
 
-- **Password reset emails** go through Supabase's built-in sender until we connect our own email service, and that sender only allows a few emails an hour.
+- **Password reset emails** go through Supabase's built-in sender, which only delivers to our own team's addresses (a few an hour). Judges won't receive them, so sign in with Google or the test account instead.
 - **Vercel Services is in beta.** If it causes trouble, the API moves to Render and the front end forwards `/api` to it.
-- **Supabase pauses free projects after a week without use.** A daily request to keep it awake is planned but not set up yet.

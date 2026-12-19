@@ -34,5 +34,12 @@
         "service": "web"
       }
     }
-  ]
+  ],
+  "schedules": {
+    "keep-database-awake": {
+      "schedule": "0 6 * * *",
+      "path": "/api/health",
+      "requestMethod": "GET"
+    }
+  }
 }
