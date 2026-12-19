@@ -59,6 +59,5 @@ You need Node.js 20 or newer, Python 3.12 or newer, and a Supabase project (the 
 ## Known issues
 
 - **Password reset emails** go through Supabase's built-in sender until we connect our own email service, and that sender only allows a few emails an hour.
-- **Sign-in with Google** is built but switched off: the brief's stretch goal is password reset *or* Google, and we chose reset.
 - **Vercel Services is in beta.** If it causes trouble, the API moves to Render and the front end forwards `/api` to it.
 - **Supabase pauses free projects after a week without use.** A daily request to keep it awake is planned but not set up yet.
