@@ -74,8 +74,11 @@ export async function addItem(
   const value = text(formData, "text");
   const error = checkItem(value);
   if (error) return { error };
+  // Optional due date picked while adding; anything that isn't a plain date is ignored.
+  const due = text(formData, "due_date");
+  const body = /^\d{4}-\d{2}-\d{2}$/.test(due) ? { text: value, due_date: due } : { text: value };
   try {
-    await api(`/lists/${listId}/items`, { method: "POST", body: JSON.stringify({ text: value }) });
+    await api(`/lists/${listId}/items`, { method: "POST", body: JSON.stringify(body) });
   } catch {
     return { error: "Couldn't add that. Try again." };
   }

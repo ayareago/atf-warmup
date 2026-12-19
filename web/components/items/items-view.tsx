@@ -166,7 +166,7 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
             list_id: listId,
             text,
             done: false,
-            due_date: null,
+            due_date: String(formData.get("due_date") ?? "") || null,
             position: Number.MAX_SAFE_INTEGER,
             created_at: "",
           },
@@ -208,7 +208,7 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
               </ul>
             </SortableContext>
           </DndContext>
-          <AddRow label="Add item" name="text" maxLength={500} action={add} />
+          <AddRow label="Add item" name="text" maxLength={500} action={add} dated />
         </Card>
       )}
 
