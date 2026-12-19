@@ -198,7 +198,7 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
   return (
     <div className="flex flex-col gap-4">
       {filter !== "done" && (
-        <Card>
+        <Card className="px-6!">
           <DndContext id={`items-${listId}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={open.map((i) => i.id)} strategy={verticalListSortingStrategy}>
               <ul>
@@ -213,7 +213,7 @@ export function ItemsView({ listId, items, filter }: { listId: string; items: To
       )}
 
       {filter !== "open" && done.length > 0 && (
-        <Card className="pt-2">
+        <Card className="px-6! pt-2">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-label text-muted">Completed ({done.length})</h2>
             <button
@@ -361,7 +361,7 @@ function ItemRow({
           {...attributes}
           onKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler}
           aria-label={`Move ${item.text}`}
-          className="absolute top-1/2 -left-[18px] grid h-11 w-[18px] -translate-y-1/2 cursor-grab place-items-center text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
+          className="absolute top-1/2 -left-[22px] grid h-11 w-4 -translate-y-1/2 cursor-grab place-items-center text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
         >
           <Icon icon={DragDropVerticalIcon} size={14} />
         </button>
