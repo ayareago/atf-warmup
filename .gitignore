@@ -14,3 +14,18 @@ __pycache__/
 
 .vercel
 .env*
+
+# Team and planning notes: kept on our laptops, never in the repo
+TEAM_NOTES.md
+PLAN.md
+PRD.md
+TECH_PRD.md
+GUARDRAILS.md
+DECISIONS.md
+LESSONS.md
+BUILD_LOG.md
+AGENTS.md
+CLAUDE.md
+research/
+web/AGENTS.md
+web/CLAUDE.md
