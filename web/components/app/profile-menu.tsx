@@ -50,8 +50,10 @@ export function ProfileMenu({ name, email }: { name: string; email: string }) {
 
       {open && (
         <>
+          {/* Inside the menu's box, so the outside-tap check can't see it: it closes the sheet itself. */}
           <div
             aria-hidden="true"
+            onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 bg-[var(--overlay)] transition-opacity duration-200 starting:opacity-0 lg:hidden"
           />
           <div
