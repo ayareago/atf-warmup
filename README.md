@@ -4,20 +4,24 @@ A to-do list web app with user accounts, built by Team 64 for the ATF AI Challen
 
 **Live:** https://team64-todo.vercel.app
 
-**Test account:** to be added before submission (email and password, with one list of open and done items).
+**Test account:** sent to the judges with our submission, not kept in this repo. It has three lists with open and done items.
 
 ## What we built
 
-You sign up with your name, email and password, or log in if you already have an account. Once in, you can:
+You sign up with your name, email and password, or with Google. Once in, you can:
 
 - create lists, rename them, and delete them (deleting asks you to confirm first)
 - add items, edit their text by clicking it, tick them done and untick them
+- give an item a due date, and drag open items into a new order
 - see done items struck through in a separate Completed group, and each list's count of open items
 - filter a list by All, Open or Done
-- delete an item, with 5 seconds to undo
+- delete an item, with 5 seconds to undo, or clear all completed items at once
+- share a list: type someone's email and the invite waits in their app (no email is sent) until they accept or decline
 - reset a forgotten password by email, change your password and name, and switch between light and dark mode
 
-Your lists live on the server, so you see the same ones on any device. Nobody else can see or change them: every request is checked twice, once by the API against your login token and again by the database's row-level security. The app works on a phone and on a desktop browser.
+Your lists live on the server, so you see the same ones on any device, and an open page picks up changes within a few seconds. Nobody else can see or change your lists unless you invite them: every request is checked twice, once by the API against your login token and again by the database's row-level security. The app works on a phone and on a desktop browser.
+
+In a shared list the owner and the people they invite can all add, edit, tick, date, reorder and delete items. Only the owner can rename or delete the list, invite people or remove them; anyone else can leave. Only the owner sees the email addresses of the people in a list. Limits stop abuse: 20 people a list, 30 invites a day, and 3 invites to the same address a week.
 
 ## Stack and hosting
 
@@ -59,4 +63,6 @@ You need Node.js 20 or newer, Python 3.12 or newer, and a Supabase project (the 
 ## Known issues
 
 - **Password reset emails** go through Supabase's built-in sender, which only delivers to our own team's addresses (a few an hour). Judges won't receive them, so sign in with Google or the test account instead.
+- **Changes from other people arrive within about 5 seconds**, not instantly. An open page asks the server for fresh data every 5 seconds and when you come back to the tab; it pauses while you're typing or dragging.
+- **Invites don't arrive by email.** The person sees them on their home screen next time they open the app. They need an account with the same email address.
 - **Vercel Services is in beta.** If it causes trouble, the API moves to Render and the front end forwards `/api` to it.

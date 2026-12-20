@@ -1,6 +1,6 @@
 "use client";
 
-import { ViewIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import { CheckmarkCircle02Icon, ViewIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import { useId, useState, type ComponentProps } from "react";
 import { Icon } from "./icon";
 
@@ -8,6 +8,8 @@ type Props = Omit<ComponentProps<"input">, "placeholder" | "id"> & {
   label: string;
   error?: string;
   hint?: string;
+  /** Green line with a tick, for "it worked". Shown when there's no error. */
+  success?: string;
 };
 
 /*
@@ -15,11 +17,11 @@ type Props = Omit<ComponentProps<"input">, "placeholder" | "id"> & {
   field is focused or filled (Figma component "Field"). The move is a transform,
   150ms ease-out, so it stays smooth. The label stays visible while typing.
 */
-export function Field({ label, error, hint, type = "text", className = "", ...input }: Props) {
+export function Field({ label, error, hint, success, type = "text", className = "", ...input }: Props) {
   const id = useId();
   const [show, setShow] = useState(false);
   const isPassword = type === "password";
-  const noteId = error || hint ? `${id}-note` : undefined;
+  const noteId = error || hint || success ? `${id}-note` : undefined;
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
@@ -61,9 +63,22 @@ export function Field({ label, error, hint, type = "text", className = "", ...in
           </button>
         )}
       </div>
-      {(error || hint) && (
-        <p id={noteId} className={`text-caption ${error ? "text-danger" : "text-muted"}`}>
-          {error || hint}
+      {error || !success ? (
+        (error || hint) && (
+          <p id={noteId} className={`text-caption ${error ? "text-danger" : "text-muted"}`}>
+            {error || hint}
+          </p>
+        )
+      ) : (
+        // Keyed by the text, so each new confirmation rises in again.
+        <p
+          key={success}
+          id={noteId}
+          role="status"
+          className="flex items-center gap-1.5 text-caption text-success transition-[opacity,transform] duration-200 ease-out-strong starting:translate-y-1 starting:opacity-0"
+        >
+          <Icon icon={CheckmarkCircle02Icon} size={16} />
+          {success}
         </p>
       )}
     </div>

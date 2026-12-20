@@ -16,6 +16,8 @@
   --accent-deep: #1a4fb8;
   --accent-soft: #e6f0ff;
   --danger: #c2322a;
+  --success: #157f4a;
+  --success-soft: #e3f5ea;
   --done-text: #7a8696;
   --glass: rgb(255 255 255 / 0.72);
   --glass-line: rgb(24 32 43 / 0.08);
@@ -46,6 +48,8 @@
   --accent-deep: #4f7bf0;
   --accent-soft: #1f2c48;
   --danger: #f26b61;
+  --success: #4cc38a;
+  --success-soft: #173528;
   --done-text: #667085;
   --glass: rgb(255 255 255 / 0.06);
   --glass-line: rgb(255 255 255 / 0.1);
@@ -73,6 +77,8 @@
     --accent-deep: #4f7bf0;
     --accent-soft: #1f2c48;
     --danger: #f26b61;
+  --success: #4cc38a;
+  --success-soft: #173528;
     --done-text: #667085;
     --glass: rgb(255 255 255 / 0.06);
     --glass-line: rgb(255 255 255 / 0.1);
@@ -100,6 +106,8 @@
   --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-done: var(--done-text);
   --color-glass: var(--glass);
   --color-glass-line: var(--glass-line);
@@ -182,6 +190,16 @@
 
   dialog::backdrop {
     background: var(--overlay);
+  }
+}
+
+/* A row that just arrived: starts soft green and settles to nothing. */
+@keyframes settle-success {
+  from {
+    background-color: var(--success-soft);
+  }
+  to {
+    background-color: transparent;
   }
 }
 

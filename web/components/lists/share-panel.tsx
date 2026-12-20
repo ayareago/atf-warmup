@@ -1,14 +1,8 @@
 "use client";
 
 import { Cancel01Icon, Mail01Icon, UserRemove01Icon } from "@hugeicons/core-free-icons";
-import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import {
-  cancelInvite,
-  inviteToList,
-  loadPeople,
-  removeMember,
-  type ActionState,
-} from "@/app/(app)/actions";
+import { useCallback, useEffect, useOptimistic, useState, useTransition } from "react";
+import { cancelInvite, inviteToList, loadPeople, removeMember, type ActionState } from "@/app/(app)/actions";
 import type { ListPeople } from "@/lib/api";
 import { Avatar, Banner } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
@@ -17,44 +11,118 @@ import { Icon } from "@/components/ui/icon";
 
 type Props = { listId: string; listName: string; role: "owner" | "editor"; close: () => void };
 
+type Change = { kind: "invite"; email: string; sent?: boolean } | { kind: "cancel"; id: string } | { kind: "remove"; userId: string };
+
+// Looks like an email address. The server checks again; this only saves a round trip.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// How often an open panel looks for people who accepted or left.
+const POLL_MS = 5000;
+
+// Invite rows the server hasn't confirmed yet, and ones it has but the reload hasn't brought.
+const DRAFT = "draft-";
+const SENT = "sent-";
+
+function applyChange(data: ListPeople | null | undefined, change: Change) {
+  if (!data) return data;
+  switch (change.kind) {
+    case "invite":
+      // Already listed (confirmed, or brought by a reload): the draft steps aside.
+      if (!change.sent && data.invites.some((i) => i.email === change.email)) return data;
+      return {
+        ...data,
+        invites: [
+          ...data.invites.filter((i) => i.email !== change.email),
+          { id: (change.sent ? SENT : DRAFT) + change.email, email: change.email, created_at: new Date().toISOString() },
+        ],
+      };
+    case "cancel":
+      return { ...data, invites: data.invites.filter((i) => i.id !== change.id) };
+    case "remove":
+      return { ...data, people: data.people.filter((p) => p.user_id !== change.userId) };
+  }
+}
+
 /*
   Inside the Share dialog. The owner invites by email and manages people; an editor sees
   who's in the list. The invite never goes out by email: it waits in the other person's app.
-  Loaded fresh each time the dialog opens, and again after every change.
+
+  Every change shows at once (the new invite row, a removed person gone) and the server
+  answer follows. While the panel is open it checks every few seconds, so someone accepting
+  shows up without closing it.
 */
 export function SharePanel({ listId, listName, role, close }: Props) {
   const [data, setData] = useState<ListPeople | null>();
+  const [shown, apply] = useOptimistic(data, applyChange);
   const [error, setError] = useState<string>();
-  const [busy, startTransition] = useTransition();
-  const formRef = useRef<HTMLFormElement>(null);
-
-  const reload = useCallback(() => {
-    loadPeople(listId).then((d) => {
-      setData(d);
-      if (d === null) setError("Couldn't load the people in this list.");
-    });
-  }, [listId]);
-  useEffect(reload, [reload]);
-
-  const invite = useMemo(() => inviteToList.bind(null, listId), [listId]);
-  const [state, action, sending] = useActionState<ActionState, FormData>(invite, {});
+  const [fieldError, setFieldError] = useState<string>();
   const [sentTo, setSentTo] = useState<string>();
+  const [justSent, setJustSent] = useState<string>();
+  const [busy, startTransition] = useTransition();
+
+  const reload = useCallback(
+    () =>
+      loadPeople(listId).then((fresh) => {
+        setData(fresh);
+        setError(fresh === null ? "Couldn't load the people in this list." : undefined);
+      }),
+    [listId],
+  );
+
   useEffect(() => {
-    if (!state.ok) return;
-    formRef.current?.reset();
     reload();
-  }, [state, reload]);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
 
   const isOwner = (data?.role ?? role) === "owner";
-  const run = (fn: () => Promise<ActionState>) => {
+
+  const invite = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const input = form.elements.namedItem("email") as HTMLInputElement;
+    const email = input.value.trim().toLowerCase();
     setSentTo(undefined);
+    if (!email || !EMAIL.test(email)) {
+      setFieldError(email ? "Check the email address." : "Enter their email address.");
+      return;
+    }
+    setFieldError(undefined);
+    setJustSent(undefined);
+    input.value = ""; // ready for the next address straight away
+
     startTransition(async () => {
-      setError(undefined);
-      const result = await fn();
-      if (result.error) setError(result.error);
-      reload();
+      apply({ kind: "invite", email });
+      const body = new FormData();
+      body.set("email", email);
+      const result = await inviteToList(listId, {}, body);
+      if (result.error) {
+        setFieldError(result.error);
+        if (!input.value) input.value = email; // give it back to fix
+        reload();
+      } else {
+        // Confirmed: keep the row as "Invited" and fetch the real one in the background.
+        setData((d) => applyChange(d, { kind: "invite", email, sent: true }));
+        setSentTo(email);
+        setJustSent(email);
+        reload();
+      }
     });
   };
+
+  const run = (change: Change, fn: () => Promise<ActionState>) => {
+    setSentTo(undefined);
+    startTransition(async () => {
+      apply(change);
+      const result = await fn();
+      await reload();
+      if (result.error) setError(result.error);
+    });
+  };
+
+  // Rows rise in as they arrive; an invite glows green once the server has confirmed it.
+  const rowIn = "transition-[opacity,transform] duration-200 ease-out-strong starting:translate-y-1 starting:opacity-0";
 
   return (
     <div className="flex flex-col gap-5">
@@ -63,15 +131,7 @@ export function SharePanel({ listId, listName, role, close }: Props) {
       </h2>
 
       {isOwner && (
-        <form
-          ref={formRef}
-          action={(fd) => {
-            setSentTo(String(fd.get("email") ?? "").trim());
-            action(fd);
-          }}
-          noValidate
-          className="flex flex-col gap-3"
-        >
+        <form onSubmit={invite} noValidate className="flex flex-col gap-3">
           <Field
             label="Email address"
             name="email"
@@ -79,11 +139,12 @@ export function SharePanel({ listId, listName, role, close }: Props) {
             autoComplete="off"
             inputMode="email"
             maxLength={254}
-            error={state.error}
-            hint={state.ok && sentTo ? `Invite sent to ${sentTo}` : undefined}
+            error={fieldError}
+            success={sentTo ? `Invite sent to ${sentTo}` : undefined}
+            onChange={() => fieldError && setFieldError(undefined)}
           />
-          <Button type="submit" variant="secondary" className="text-accent!" disabled={sending}>
-            {sending ? "Sending…" : "Invite"}
+          <Button type="submit" variant="secondary" className="text-accent!">
+            Invite
           </Button>
         </form>
       )}
@@ -94,8 +155,8 @@ export function SharePanel({ listId, listName, role, close }: Props) {
         {data === undefined && (
           <li className="mx-2 h-[52px] animate-pulse rounded-2xl bg-tint" aria-hidden="true" />
         )}
-        {data?.people.map((p) => (
-          <li key={p.user_id} className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5">
+        {shown?.people.map((p) => (
+          <li key={p.user_id} className={`flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 ${rowIn}`}>
             <Avatar name={p.name} size={32} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-label text-ink">
@@ -110,10 +171,9 @@ export function SharePanel({ listId, listName, role, close }: Props) {
               isOwner && (
                 <button
                   type="button"
-                  onClick={() => run(() => removeMember(listId, p.user_id))}
-                  disabled={busy}
+                  onClick={() => run({ kind: "remove", userId: p.user_id }, () => removeMember(listId, p.user_id))}
                   aria-label={`Remove ${p.name}`}
-                  className="grid size-11 place-items-center rounded-full text-muted hover:bg-tint hover:text-danger"
+                  className="grid size-11 place-items-center rounded-full text-muted transition-transform duration-150 ease-out hover:bg-tint hover:text-danger active:scale-[0.94]"
                 >
                   <Icon icon={UserRemove01Icon} size={20} />
                 </button>
@@ -121,26 +181,36 @@ export function SharePanel({ listId, listName, role, close }: Props) {
             )}
           </li>
         ))}
-        {data?.invites.map((inv) => (
-          <li key={inv.id} className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-muted">
-              <Icon icon={Mail01Icon} size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-label text-ink">{inv.email}</p>
-              <p className="text-caption text-muted">Invited</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => run(() => cancelInvite(listId, inv.id))}
-              disabled={busy}
-              aria-label={`Cancel the invite to ${inv.email}`}
-              className="grid size-11 place-items-center rounded-full text-muted hover:bg-tint hover:text-ink"
+        {shown?.invites.map((inv) => {
+          const draft = inv.id.startsWith(DRAFT);
+          const unconfirmed = draft || inv.id.startsWith(SENT);
+          return (
+            // Keyed by email, so the row stays put when the real invite replaces the draft.
+            <li
+              key={`invite-${inv.email}`}
+              className={`flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 ${rowIn} ${
+                inv.email === justSent ? "animate-[settle-success_1.6s_ease-out]" : ""
+              }`}
             >
-              <Icon icon={Cancel01Icon} size={20} />
-            </button>
-          </li>
-        ))}
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-muted">
+                <Icon icon={Mail01Icon} size={16} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-label text-ink">{inv.email}</p>
+                <p className="text-caption text-muted">{draft ? "Sending…" : "Invited"}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => run({ kind: "cancel", id: inv.id }, () => cancelInvite(listId, inv.id))}
+                disabled={unconfirmed}
+                aria-label={`Cancel the invite to ${inv.email}`}
+                className="grid size-11 place-items-center rounded-full text-muted transition-transform duration-150 ease-out hover:bg-tint hover:text-ink active:scale-[0.94] disabled:opacity-40"
+              >
+                <Icon icon={Cancel01Icon} size={20} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       <Button variant="secondary" onClick={close}>

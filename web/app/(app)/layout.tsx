@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LiveRefresh } from "@/components/app/live-refresh";
 import { ProfileMenu } from "@/components/app/profile-menu";
 import { HomeLink, SidebarHome, SidebarInvites, SidebarNav } from "@/components/app/sidebar-nav";
 import { AddRow } from "@/components/lists/add-row";
@@ -14,6 +15,7 @@ import { createList } from "./actions";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
+      <LiveRefresh />
       {/* Only the lists scroll, so the account menu can open over them without being cut off. */}
       <aside className="sticky top-0 z-20 hidden h-screen w-[280px] shrink-0 flex-col gap-1 border-r border-line bg-page pt-4 lg:flex">
         <div className="relative z-10 px-3">
