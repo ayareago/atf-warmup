@@ -54,6 +54,8 @@ export function SharePanel({ listId, listName, role, close }: Props) {
   const [data, setData] = useState<ListPeople | null>();
   const [shown, apply] = useOptimistic(data, applyChange);
   const [error, setError] = useState<string>();
+  // The person whose row is asking "Remove?", so nobody is removed by one stray tap.
+  const [confirming, setConfirming] = useState<string>();
   const [fieldError, setFieldError] = useState<string>();
   const [sentTo, setSentTo] = useState<string>();
   const [justSent, setJustSent] = useState<string>();
@@ -155,32 +157,57 @@ export function SharePanel({ listId, listName, role, close }: Props) {
         {data === undefined && (
           <li className="mx-2 h-[52px] animate-pulse rounded-2xl bg-tint" aria-hidden="true" />
         )}
-        {shown?.people.map((p) => (
-          <li key={p.user_id} className={`flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 ${rowIn}`}>
-            <Avatar name={p.name} size={32} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-label text-ink">
-                {p.name}
-                {p.is_me && <span className="text-muted"> (you)</span>}
-              </p>
-              {p.email && !p.is_me && <p className="truncate text-caption text-muted">{p.email}</p>}
-            </div>
-            {p.role === "owner" ? (
-              <span className="text-caption text-muted">Owner</span>
-            ) : (
-              isOwner && (
-                <button
-                  type="button"
-                  onClick={() => run({ kind: "remove", userId: p.user_id }, () => removeMember(listId, p.user_id))}
-                  aria-label={`Remove ${p.name}`}
-                  className="grid size-11 place-items-center rounded-full text-muted transition-transform duration-150 ease-out hover:bg-tint hover:text-danger active:scale-[0.94]"
-                >
-                  <Icon icon={UserRemove01Icon} size={20} />
-                </button>
-              )
-            )}
-          </li>
-        ))}
+        {shown?.people.map((p) => {
+          const asking = confirming === p.user_id;
+          return (
+            <li key={p.user_id} className={`flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 ${rowIn}`}>
+              <Avatar name={p.name} size={32} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-label text-ink">
+                  {asking ? `Remove ${p.name}?` : p.name}
+                  {p.is_me && <span className="text-muted"> (you)</span>}
+                </p>
+                {p.email && !p.is_me && <p className="truncate text-caption text-muted">{p.email}</p>}
+              </div>
+              {p.role === "owner" ? (
+                <span className="text-caption text-muted">Owner</span>
+              ) : (
+                isOwner &&
+                (asking ? (
+                  <div className="flex shrink-0 items-center gap-1 transition-[opacity,transform] duration-150 ease-out-strong starting:scale-[0.97] starting:opacity-0">
+                    <button
+                      type="button"
+                      autoFocus
+                      onClick={() => setConfirming(undefined)}
+                      className="h-11 rounded-full px-3 text-label text-ink transition-transform duration-150 ease-out hover:bg-tint active:scale-[0.97]"
+                    >
+                      Keep
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirming(undefined);
+                        run({ kind: "remove", userId: p.user_id }, () => removeMember(listId, p.user_id));
+                      }}
+                      className="h-11 rounded-full bg-danger px-4 text-label text-on-danger transition-transform duration-150 ease-out active:scale-[0.97]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(p.user_id)}
+                    aria-label={`Remove ${p.name}`}
+                    className="grid size-11 place-items-center rounded-full text-muted transition-transform duration-150 ease-out hover:bg-tint hover:text-danger active:scale-[0.94]"
+                  >
+                    <Icon icon={UserRemove01Icon} size={20} />
+                  </button>
+                ))
+              )}
+            </li>
+          );
+        })}
         {shown?.invites.map((inv) => {
           const draft = inv.id.startsWith(DRAFT);
           const unconfirmed = draft || inv.id.startsWith(SENT);
