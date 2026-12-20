@@ -20,7 +20,7 @@ def update_item(item_id: UUID, body: ItemUpdate, db: Db, user_id: CurrentUserId)
         set text = coalesce(%s, text),
             done = coalesce(%s, done),
             due_date = case when %s then %s else due_date end
-        where id = %s and user_id = %s
+        where id = %s and private.list_role(list_id) is not null
         returning id, list_id, text, done, due_date, position, created_at
         """,
         (
@@ -29,7 +29,6 @@ def update_item(item_id: UUID, body: ItemUpdate, db: Db, user_id: CurrentUserId)
             "due_date" in body.model_fields_set,
             body.due_date,
             item_id,
-            user_id,
         ),
     ).fetchone()
     if row is None:
@@ -40,7 +39,8 @@ def update_item(item_id: UUID, body: ItemUpdate, db: Db, user_id: CurrentUserId)
 @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_item(item_id: UUID, db: Db, user_id: CurrentUserId) -> Response:
     row = db.execute(
-        "delete from items where id = %s and user_id = %s returning id", (item_id, user_id)
+        "delete from items where id = %s and private.list_role(list_id) is not null returning id",
+        (item_id,),
     ).fetchone()
     if row is None:
         raise item_not_found()

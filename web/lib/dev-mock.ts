@@ -126,6 +126,19 @@ export function mockApi(path: string, init: RequestInit): { status: number; body
     if ("due_date" in body) item.due_date = body.due_date;
     return { status: 200, body: item };
   }
+  // Sharing isn't simulated: nobody else exists in sample mode.
+  if (path === "/invites" && method === "GET") return { status: 200, body: [] };
+  if ((m = path.match(/^\/lists\/([^/]+)\/people$/))) {
+    if (!s.lists.some((l) => l.id === m![1])) throw notFound("List");
+    return {
+      status: 200,
+      body: {
+        role: "owner",
+        people: [{ user_id: mockUser.id, name: mockUser.name, email: mockUser.email, role: "owner", is_me: true }],
+        invites: [],
+      },
+    };
+  }
   throw new MockError(404, "Not found");
 }
 

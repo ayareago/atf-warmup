@@ -4,6 +4,7 @@ Needs TEST_DATABASE_URL pointing at an empty Postgres the tests may wipe
 (CI uses a Postgres service container; see .github/workflows/ci.yml).
 """
 
+import json
 import os
 import time
 import uuid
@@ -44,7 +45,10 @@ class FakeJwks:
 @pytest.fixture(scope="session", autouse=True)
 def database():
     with psycopg.connect(DB_URL, autocommit=True) as conn:
-        conn.execute("drop table if exists public.items, public.lists cascade")
+        conn.execute(
+            "drop table if exists public.list_invites, public.list_members, public.items, public.lists cascade"
+        )
+        conn.execute("drop schema if exists private cascade")
         conn.execute((Path(__file__).parent / "supabase_stub.sql").read_text())
         for migration in sorted((ROOT / "supabase" / "migrations").glob("*.sql")):
             conn.execute(migration.read_text())
@@ -76,11 +80,16 @@ def make_token(user_id: str, **overrides) -> str:
     return jwt.encode(claims, PRIVATE_KEY, algorithm="ES256")
 
 
-def new_user() -> str:
+def new_user(email: str | None = None, name: str | None = None) -> str:
     """A user with one live session, like Supabase makes at sign-in."""
     user_id = str(uuid.uuid4())
+    email = email or f"{user_id[:8]}@example.com"
+    meta = {"full_name": name} if name else {}
     with psycopg.connect(DB_URL, autocommit=True) as conn:
-        conn.execute("insert into auth.users (id) values (%s)", (user_id,))
+        conn.execute(
+            "insert into auth.users (id, email, raw_user_meta_data) values (%s, %s, %s::jsonb)",
+            (user_id, email, json.dumps(meta)),
+        )
         conn.execute("insert into auth.sessions (id, user_id) values (%s, %s)", (user_id, user_id))
     return user_id
 

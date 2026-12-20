@@ -1,10 +1,16 @@
 "use client";
 
-import { LeftToRightListBulletIcon, TaskDaily01Icon } from "@hugeicons/core-free-icons";
+import {
+  LeftToRightListBulletIcon,
+  Mail01Icon,
+  TaskDaily01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { TodoList } from "@/lib/api";
 import { Icon } from "@/components/ui/icon";
+import { sharedText } from "@/components/lists/shared-note";
 
 // Desktop sidebar list links. The open list is marked in blue ("where you are").
 export function SidebarNav({ lists }: { lists: TodoList[] }) {
@@ -25,6 +31,12 @@ export function SidebarNav({ lists }: { lists: TodoList[] }) {
             >
               <Icon icon={LeftToRightListBulletIcon} size={18} className={active ? "" : "text-muted"} />
               <span className="flex-1 truncate">{list.name}</span>
+              {sharedText(list) && (
+                <span title={sharedText(list) ?? undefined} className="text-muted">
+                  <Icon icon={UserGroupIcon} size={14} />
+                  <span className="sr-only">{sharedText(list)}</span>
+                </span>
+              )}
               {list.open_count > 0 && (
                 <span className="text-caption text-muted">{list.open_count}</span>
               )}
@@ -53,6 +65,23 @@ export function HomeLink({ active = false }: { active?: boolean }) {
     >
       <Icon icon={TaskDaily01Icon} size={18} />
       Your lists
+    </Link>
+  );
+}
+
+// Shown under "Your lists" only while someone has invited you to a list.
+export function SidebarInvites({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <Link
+      href="/lists"
+      className="flex h-[38px] items-center gap-2.5 rounded-[10px] px-2.5 text-label text-ink hover:bg-tint"
+    >
+      <Icon icon={Mail01Icon} size={18} className="text-accent" />
+      <span className="flex-1">Invites</span>
+      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-caption text-on-accent">
+        {count}
+      </span>
     </Link>
   );
 }

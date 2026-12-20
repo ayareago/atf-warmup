@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ItemsView, type Filter } from "@/components/items/items-view";
 import { ListMenu } from "@/components/lists/list-menu";
+import { SharedNote } from "@/components/lists/shared-note";
 import { BackLink } from "@/components/ui/bits";
 import { getItems, getList } from "@/lib/data";
 
@@ -42,15 +43,25 @@ async function ListContent({
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-title-page break-words">{list.name}</h1>
-          <p className="text-label text-muted">
-            {items.length === 0
-              ? "Nothing here yet"
-              : list.open_count === 0
-                ? "All done"
-                : `${list.open_count} open`}
+          <p className="flex flex-wrap items-center gap-x-3 text-label text-muted">
+            <span>
+              {items.length === 0
+                ? "Nothing here yet"
+                : list.open_count === 0
+                  ? "All done"
+                  : `${list.open_count} open`}
+            </span>
+            <SharedNote list={list} className="text-label!" />
           </p>
         </div>
-        <ListMenu id={list.id} name={list.name} itemCount={items.length} />
+        <ListMenu
+          id={list.id}
+          name={list.name}
+          itemCount={items.length}
+          role={list.role}
+          ownerName={list.owner_name}
+          memberCount={list.member_count}
+        />
       </div>
       {items.length > 0 && <FilterTabs id={list.id} filter={filter} />}
       <ItemsView listId={list.id} items={items} filter={filter} />

@@ -4,7 +4,34 @@ import "server-only";
 import { DEV_MOCK, MockError, mockApi } from "@/lib/dev-mock";
 import { createClient } from "@/lib/supabase/server";
 
-export type TodoList = { id: string; name: string; created_at: string; open_count: number };
+export type TodoList = {
+  id: string;
+  name: string;
+  created_at: string;
+  open_count: number;
+  /** Sharing: your role, the owner's name when the list isn't yours, people besides the owner. */
+  role?: "owner" | "editor";
+  owner_name?: string | null;
+  member_count?: number;
+};
+
+export type Person = {
+  user_id: string;
+  name: string;
+  /** Shown to the owner only (and your own to you). */
+  email: string | null;
+  role: "owner" | "editor";
+  is_me: boolean;
+};
+export type PendingInvite = { id: string; email: string; created_at: string };
+export type ListPeople = { role: "owner" | "editor"; people: Person[]; invites: PendingInvite[] };
+export type InviteForMe = {
+  id: string;
+  list_id: string;
+  list_name: string;
+  invited_by_name: string;
+  created_at: string;
+};
 export type TodoItem = {
   id: string;
   list_id: string;

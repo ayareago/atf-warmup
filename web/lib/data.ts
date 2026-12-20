@@ -2,9 +2,12 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { api, ApiError, type TodoItem, type TodoList } from "@/lib/api";
+import { api, ApiError, type InviteForMe, type TodoItem, type TodoList } from "@/lib/api";
 
 export const getLists = cache(() => api<TodoList[]>("/lists"));
+
+// Lists other people want to share with you, waiting for Accept or Decline.
+export const getInvites = cache(() => api<InviteForMe[]>("/invites"));
 
 // Another user's list and a made-up id both end on the same "not found" page.
 async function orNotFound<T>(promise: Promise<T>): Promise<T> {

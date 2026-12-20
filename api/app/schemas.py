@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -25,6 +25,11 @@ class ListOut(BaseModel):
     name: str
     created_at: datetime
     open_count: int
+    # Sharing: your role in the list, the owner's name when it isn't yours,
+    # and how many people besides the owner are in it.
+    role: Literal["owner", "editor"] = "owner"
+    owner_name: str | None = None
+    member_count: int = 0
 
 
 class ItemCreate(StrictModel):
@@ -68,3 +73,55 @@ class ItemOut(BaseModel):
 
 class Cleared(BaseModel):
     deleted: int
+
+
+# --- Sharing -------------------------------------------------------------------------
+
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    ),
+]
+
+
+class InviteCreate(StrictModel):
+    email: Email
+
+
+class Person(BaseModel):
+    user_id: UUID
+    name: str
+    # Only the owner sees other people's emails.
+    email: str | None
+    role: Literal["owner", "editor"]
+    is_me: bool
+
+
+class PendingInvite(BaseModel):
+    id: UUID
+    email: str
+    created_at: datetime
+
+
+class ListPeople(BaseModel):
+    role: Literal["owner", "editor"]
+    people: list[Person]
+    # Pending invites are shown to the owner only.
+    invites: list[PendingInvite]
+
+
+class InviteForMe(BaseModel):
+    id: UUID
+    list_id: UUID
+    list_name: str
+    invited_by_name: str
+    created_at: datetime
+
+
+class Accepted(BaseModel):
+    list_id: UUID
+
+
+class Message(BaseModel):
+    detail: str

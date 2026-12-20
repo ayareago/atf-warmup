@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { ProfileMenu } from "@/components/app/profile-menu";
-import { HomeLink, SidebarHome, SidebarNav } from "@/components/app/sidebar-nav";
+import { HomeLink, SidebarHome, SidebarInvites, SidebarNav } from "@/components/app/sidebar-nav";
 import { AddRow } from "@/components/lists/add-row";
-import { getLists } from "@/lib/data";
+import { getInvites, getLists } from "@/lib/data";
 import { getCurrentUser } from "@/lib/session";
 import { createList } from "./actions";
 
@@ -26,6 +26,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarHome />
           </Suspense>
           <Suspense fallback={null}>
+            <SidebarInviteCount />
+          </Suspense>
+          <Suspense fallback={null}>
             <SidebarLists />
           </Suspense>
           <div className="px-2">
@@ -43,6 +46,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 async function SidebarUser() {
   const user = await getCurrentUser();
   return <ProfileMenu name={user.name} email={user.email} />;
+}
+
+async function SidebarInviteCount() {
+  return <SidebarInvites count={(await getInvites()).length} />;
 }
 
 async function SidebarLists() {

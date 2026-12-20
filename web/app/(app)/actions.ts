@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, ApiError, type TodoList } from "@/lib/api";
+import { api, ApiError, type ListPeople, type TodoList } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
 
 export type ActionState = { error?: string; ok?: boolean };
@@ -158,5 +158,106 @@ export async function changePassword(_prev: ActionState, formData: FormData): Pr
     if (error.code === "same_password") return { error: "That's your current password." };
     return { error: "Couldn't change your password. Log out, log back in and try again." };
   }
+  return { ok: true };
+}
+
+// --- Sharing ---------------------------------------------------------------------------
+
+// Ids come from our own pages, but they go into API paths, so only real ids get through.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+// Messages the API words for people (already invited, your own email, limits).
+function apiMessage(e: unknown) {
+  if (e instanceof ApiError && [403, 409, 422, 429].includes(e.status) && e.message !== "Request failed") {
+    return e.message;
+  }
+}
+
+/** Who's in a list, for the Share and People panels. */
+export async function loadPeople(listId: string): Promise<ListPeople | null> {
+  if (!UUID.test(listId)) return null;
+  try {
+    return await api<ListPeople>(`/lists/${listId}/people`);
+  } catch {
+    return null;
+  }
+}
+
+export async function inviteToList(
+  listId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const email = text(formData, "email").toLowerCase();
+  if (!email) return { error: "Enter their email address." };
+  if (email.length > 254 || !EMAIL.test(email)) return { error: "Check the email address." };
+  if (!UUID.test(listId)) return { error: "Couldn't send the invite. Try again." };
+  try {
+    await api(`/lists/${listId}/invites`, { method: "POST", body: JSON.stringify({ email }) });
+  } catch (e) {
+    return { error: apiMessage(e) ?? "Couldn't send the invite. Try again." };
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+export async function cancelInvite(listId: string, inviteId: string): Promise<ActionState> {
+  if (!UUID.test(listId) || !UUID.test(inviteId)) return { error: "Couldn't cancel it. Try again." };
+  try {
+    await api(`/lists/${listId}/invites/${inviteId}`, { method: "DELETE" });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) return { error: "Couldn't cancel it. Try again." };
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+export async function removeMember(listId: string, userId: string): Promise<ActionState> {
+  if (!UUID.test(listId) || !UUID.test(userId)) return { error: "Couldn't remove them. Try again." };
+  try {
+    await api(`/lists/${listId}/members/${userId}`, { method: "DELETE" });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) return { error: "Couldn't remove them. Try again." };
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+export async function leaveList(listId: string): Promise<ActionState> {
+  if (!UUID.test(listId)) return { error: "Couldn't leave the list. Try again." };
+  try {
+    await api(`/lists/${listId}/leave`, { method: "POST" });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) {
+      return { error: apiMessage(e) ?? "Couldn't leave the list. Try again." };
+    }
+  }
+  refreshAll();
+  redirect("/lists");
+}
+
+export async function acceptInvite(inviteId: string): Promise<ActionState> {
+  if (!UUID.test(inviteId)) return { error: "That invite is no longer open." };
+  let listId: string;
+  try {
+    ({ list_id: listId } = await api<{ list_id: string }>(`/invites/${inviteId}/accept`, { method: "POST" }));
+  } catch (e) {
+    refreshAll();
+    if (e instanceof ApiError && e.status === 404) return { error: "That invite is no longer open." };
+    return { error: "Couldn't accept it. Try again." };
+  }
+  refreshAll();
+  redirect(`/lists/${listId}`);
+}
+
+export async function declineInvite(inviteId: string): Promise<ActionState> {
+  if (!UUID.test(inviteId)) return { ok: true };
+  try {
+    await api(`/invites/${inviteId}/decline`, { method: "POST" });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) return { error: "Couldn't decline it. Try again." };
+  }
+  refreshAll();
   return { ok: true };
 }

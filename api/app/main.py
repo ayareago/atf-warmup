@@ -4,7 +4,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 from psycopg import errors
 
-from app.routers import health, items, lists
+from app.routers import health, items, lists, sharing
 
 # The interactive docs list every route. Handy in development; hidden on the live site.
 _docs = os.environ.get("VERCEL_ENV") != "production"
@@ -51,4 +51,5 @@ api = APIRouter(prefix="/api")
 api.include_router(health.router)
 api.include_router(lists.router)
 api.include_router(items.router)
+api.include_router(sharing.router)
 app.include_router(api)
