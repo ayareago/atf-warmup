@@ -64,6 +64,8 @@ def make_token(user_id: str, **overrides) -> str:
     now = int(time.time())
     claims = {
         "sub": user_id,
+        # Test users get one session whose id equals their user id (see new_user).
+        "session_id": user_id,
         "aud": "authenticated",
         "iss": f"{SUPABASE_URL}/auth/v1",
         "role": "authenticated",
@@ -75,9 +77,11 @@ def make_token(user_id: str, **overrides) -> str:
 
 
 def new_user() -> str:
+    """A user with one live session, like Supabase makes at sign-in."""
     user_id = str(uuid.uuid4())
     with psycopg.connect(DB_URL, autocommit=True) as conn:
         conn.execute("insert into auth.users (id) values (%s)", (user_id,))
+        conn.execute("insert into auth.sessions (id, user_id) values (%s, %s)", (user_id, user_id))
     return user_id
 
 

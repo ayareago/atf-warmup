@@ -13,32 +13,38 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from app.core.config import Settings, get_settings
-from app.core.security import InvalidTokenError, verify_access_token
+from app.core.security import Identity, InvalidTokenError, verify_access_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
-def get_current_user_id(
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def get_identity(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     settings: SettingsDep,
-) -> UUID:
+) -> Identity:
     if credentials is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not signed in",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise _unauthorized("Not signed in")
     try:
-        user_id = verify_access_token(credentials.credentials, settings)
+        return verify_access_token(credentials.credentials, settings)
     except InvalidTokenError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Session expired or invalid",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
-    return UUID(user_id)
+        raise _unauthorized("Session expired or invalid") from None
+
+
+CurrentIdentity = Annotated[Identity, Depends(get_identity)]
+
+
+def get_current_user_id(identity: CurrentIdentity) -> UUID:
+    return identity.user_id
 
 
 CurrentUserId = Annotated[UUID, Depends(get_current_user_id)]
@@ -64,20 +70,32 @@ def _pool(database_url: str) -> ConnectionPool:
     )
 
 
-def get_db(user_id: CurrentUserId, settings: SettingsDep) -> Iterator[psycopg.Connection]:
+def get_db(identity: CurrentIdentity, settings: SettingsDep) -> Iterator[psycopg.Connection]:
     """One transaction per request, run as the `authenticated` role with this user's id.
 
     Row Level Security then applies to every query, on top of the user_id filters in
     each route. Both settings are local to the transaction, so a reused connection
-    never carries one user's identity into the next request. They're set in one
-    query to save a round trip.
+    never carries one user's identity into the next request.
+
+    The same query checks the token's session still exists, so a token from a session
+    that has signed out is refused at once instead of working until it expires (up to
+    an hour). All three happen in one round trip; the session lookup runs before the
+    switch to `authenticated`, which can't read auth.sessions.
     """
     with _pool(settings.database_url).connection() as conn, conn.transaction():
-        claims = json.dumps({"sub": str(user_id), "role": "authenticated"})
-        conn.execute(
-            "select set_config('request.jwt.claims', %s, true), set_config('role', 'authenticated', true)",
-            (claims,),
-        )
+        claims = json.dumps({"sub": str(identity.user_id), "role": "authenticated"})
+        row = conn.execute(
+            """
+            select exists (
+                     select 1 from auth.sessions where id = %s and user_id = %s
+                   ) as live,
+                   set_config('request.jwt.claims', %s, true),
+                   set_config('role', 'authenticated', true)
+            """,
+            (identity.session_id, identity.user_id, claims),
+        ).fetchone()
+        if not row["live"]:
+            raise _unauthorized("Session expired or invalid")
         yield conn
 
 

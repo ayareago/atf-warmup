@@ -17,6 +17,12 @@ function checkName(name: string) {
   if (name.length > 100) return "Keep it under 100 characters.";
 }
 
+// The database refuses new lists or items past a cap (409) or too many at once (429);
+// its message says which, so show that instead of "Try again".
+function limitMessage(e: unknown) {
+  if (e instanceof ApiError && (e.status === 409 || e.status === 429)) return e.message;
+}
+
 function checkItem(value: string) {
   if (!value) return "Type something first.";
   if (value.length > 500) return "Keep it under 500 characters.";
@@ -30,8 +36,8 @@ export async function createList(_prev: ActionState, formData: FormData): Promis
   let list: TodoList;
   try {
     list = await api<TodoList>("/lists", { method: "POST", body: JSON.stringify({ name }) });
-  } catch {
-    return { error: "Couldn't create the list. Try again." };
+  } catch (e) {
+    return { error: limitMessage(e) ?? "Couldn't create the list. Try again." };
   }
   refreshAll();
   redirect(`/lists/${list.id}`);
@@ -79,8 +85,8 @@ export async function addItem(
   const body = /^\d{4}-\d{2}-\d{2}$/.test(due) ? { text: value, due_date: due } : { text: value };
   try {
     await api(`/lists/${listId}/items`, { method: "POST", body: JSON.stringify(body) });
-  } catch {
-    return { error: "Couldn't add that. Try again." };
+  } catch (e) {
+    return { error: limitMessage(e) ?? "Couldn't add that. Try again." };
   }
   refreshAll();
   return { ok: true };
